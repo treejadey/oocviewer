@@ -3,33 +3,31 @@ module Main exposing (..)
 import Browser
 import Browser.Navigation as Nav
 import Html exposing (..)
-import Html.Attributes exposing (class, attribute)
+import Html.Attributes exposing (attribute, class)
 import Html.Events exposing (..)
-
 import Html.Keyed as Keyed
 import Html.Lazy exposing (lazy)
-
 import Http
-import Json.Decode exposing (Decoder, map4, map2, field, int, string, list)
-
+import Json.Decode exposing (Decoder, field, int, list, map2, map4, string)
+import RemoteData exposing (WebData)
 import Url exposing (Url)
-import Url.Parser as P exposing (Parser, (</>), (<?>), top)
+import Url.Parser as P exposing ((</>), (<?>), Parser, top)
 import Url.Parser.Query as Q
 
-import RemoteData exposing (WebData)
+
 
 -- MAIN
 
 
 main =
-  Browser.application
-    { init = init
-    , view = view
-    , update = update
-    , subscriptions = subscriptions
-    , onUrlRequest = UrlRequest
-    , onUrlChange = UrlChange
-    }
+    Browser.application
+        { init = init
+        , view = view
+        , update = update
+        , subscriptions = subscriptions
+        , onUrlRequest = UrlRequest
+        , onUrlChange = UrlChange
+        }
 
 
 
@@ -44,81 +42,94 @@ type alias Model =
     }
 
 
+type alias OOCMessage =
+    { id : Int
+    , text : String
+    , date : String
+    , addedBy : String
+    }
 
-type alias OOCMessage = 
-  { id: Int
-  , text: String
-  , date: String
-  , addedBy: String
-  }
 
-type alias OOCData = 
-  { currentId: Int
-  , messages: List OOCMessage
-  }
+type alias OOCData =
+    { currentId : Int
+    , messages : List OOCMessage
+    }
+
 
 oocMessageDecoder : Decoder OOCMessage
 oocMessageDecoder =
-  map4 OOCMessage
-    (field "id" int)
-    (field "text" string)
-    (field "date" string)
-    (field "addedBy" string)
+    map4 OOCMessage
+        (field "id" int)
+        (field "text" string)
+        (field "date" string)
+        (field "addedBy" string)
+
 
 oocDataDecoder : Decoder OOCData
-oocDataDecoder = 
-  map2 OOCData
-    (field "currentId" int)
-    (field "messages" (list oocMessageDecoder))
+oocDataDecoder =
+    map2 OOCData
+        (field "currentId" int)
+        (field "messages" (list oocMessageDecoder))
+
 
 init : () -> Url -> Nav.Key -> ( Model, Cmd Msg )
 init _ url key =
-  let
-    route = P.parse routeParser url
-    cmd = case route of 
-      Just (Viewing (Just str)) ->
-        getOOCMessages str
-      _ ->
-        Cmd.none
-  in
+    let
+        route =
+            P.parse routeParser url
+
+        cmd =
+            case route of
+                Just (Viewing (Just str)) ->
+                    getOOCMessages str
+
+                _ ->
+                    Cmd.none
+    in
     ( Model [ route ] key route RemoteData.NotAsked
     , cmd
     )
 
 
-type Route 
-  = Home
-  | Viewing (Maybe String)
+type Route
+    = Home
+    | Viewing (Maybe String)
+
 
 routeParser : Parser (Route -> a) a
-routeParser = 
-  P.oneOf
-    [ P.map Home top
-    , P.map Viewing (P.s "view" <?> Q.string "q")
-    ]
+routeParser =
+    P.oneOf
+        [ P.map Home top
+        , P.map Viewing (P.s "view" <?> Q.string "q")
+        ]
+
+
 
 -- UPDATE
 
 
 type Msg
-  = UrlChange Url
-  | UrlRequest Browser.UrlRequest
-  | DataResponse (WebData OOCData)
+    = UrlChange Url
+    | UrlRequest Browser.UrlRequest
+    | DataResponse (WebData OOCData)
 
 
 update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
         UrlChange url ->
-          let
-            route = P.parse routeParser url
-            cmd = case route of 
-              Just (Viewing (Just str)) ->
-                getOOCMessages str
-              _ ->
-                Cmd.none
-          in
+            let
+                route =
+                    P.parse routeParser url
 
+                cmd =
+                    case route of
+                        Just (Viewing (Just str)) ->
+                            getOOCMessages str
+
+                        _ ->
+                            Cmd.none
+            in
             ( { model | history = route :: model.history }
             , cmd
             )
@@ -134,11 +145,11 @@ update msg model =
                     ( model
                     , Nav.load url
                     )
-        DataResponse data ->
-          ( { model | oocData = data}
-          , Cmd.none
-          )
 
+        DataResponse data ->
+            ( { model | oocData = data }
+            , Cmd.none
+            )
 
 
 
@@ -147,7 +158,7 @@ update msg model =
 
 subscriptions : Model -> Sub Msg
 subscriptions model =
-  Sub.none
+    Sub.none
 
 
 
@@ -155,84 +166,92 @@ subscriptions model =
 
 
 view model =
-  case model.page of
-    Nothing ->
-      Browser.Document (renderTitle (Just "Error"))
-        [ text "Couldn't find this page"]
+    case model.page of
+        Nothing ->
+            Browser.Document (renderTitle (Just "Error"))
+                [ text "Couldn't find this page" ]
 
-    Just page ->
-      case page of 
-        Home -> 
-          Browser.Document (renderTitle Nothing)
-            [ text "This is the home page."]
+        Just page ->
+            case page of
+                Home ->
+                    Browser.Document (renderTitle Nothing)
+                        [ text "This is the home page." ]
 
-        Viewing url ->
-          case url of 
-            Nothing ->
-              Browser.Document (renderTitle (Just "Error"))
-                [ text "Please provide a q query param"]
-            
-            Just urlStr ->
-              case model.oocData of 
-                RemoteData.NotAsked ->
-                  Browser.Document (renderTitle (Just "Initialising"))
-                    [text "Initialising..."]
-                
-                RemoteData.Loading ->
-                  Browser.Document (renderTitle (Just "Loading"))
-                    [text "Loading.."]
-                
-                RemoteData.Failure err ->
-                  Browser.Document (renderTitle (Just "Error"))
-                    [text ("Error: " ++ Debug.toString err)]
+                Viewing url ->
+                    case url of
+                        Nothing ->
+                            Browser.Document (renderTitle (Just "Error"))
+                                [ text "Please provide a q query param" ]
 
-                RemoteData.Success data ->
-                  Browser.Document (renderTitle Nothing)
-                    [viewOOCData data]
+                        Just urlStr ->
+                            case model.oocData of
+                                RemoteData.NotAsked ->
+                                    Browser.Document (renderTitle (Just "Initialising"))
+                                        [ text "Initialising..." ]
+
+                                RemoteData.Loading ->
+                                    Browser.Document (renderTitle (Just "Loading"))
+                                        [ text "Loading.." ]
+
+                                RemoteData.Failure err ->
+                                    Browser.Document (renderTitle (Just "Error"))
+                                        [ text ("Error: " ++ Debug.toString err) ]
+
+                                RemoteData.Success data ->
+                                    Browser.Document (renderTitle Nothing)
+                                        [ viewOOCData data ]
 
 
 renderTitle : Maybe String -> String
 renderTitle title =
-  case title of 
-    Nothing ->
-      "OOC Viewer"
-    Just s ->
-      s ++ " - OOC Viewer"
+    case title of
+        Nothing ->
+            "OOC Viewer"
 
-viewDateStr : String -> Html msg 
+        Just s ->
+            s ++ " - OOC Viewer"
+
+
+viewDateStr : String -> Html msg
 viewDateStr dateStr =
-  Html.node "intl-date"
-    [ attribute "date" dateStr ]
-    []
+    Html.node "intl-date"
+        [ attribute "date" dateStr ]
+        []
+
 
 viewOOCMessage : OOCMessage -> Html msg
 viewOOCMessage msg =
-  li [] 
-    [ div [] [ text ("#" ++ String.fromInt msg.id) ]
-      , viewDateStr msg.date
-      , div [] [ text msg.text ]
-    ]
+    li []
+        [ div [] [ text ("#" ++ String.fromInt msg.id) ]
+        , viewDateStr msg.date
+        , div [] [ text msg.text ]
+        ]
 
-viewKeyedOOCMessage : OOCMessage -> (String, Html msg)
+
+viewKeyedOOCMessage : OOCMessage -> ( String, Html msg )
 viewKeyedOOCMessage msg =
-  ((String.fromInt msg.id), lazy viewOOCMessage msg)
+    ( String.fromInt msg.id, lazy viewOOCMessage msg )
+
 
 viewOOCData : OOCData -> Html msg
 viewOOCData data =
-  section [ class "messages"] 
-    [ h1 [] [text ("Current ID: " ++ String.fromInt data.currentId)]
-    , Keyed.node "ul" [] (List.map viewKeyedOOCMessage data.messages)
-    ]
-    
+    section [ class "messages" ]
+        [ h1 [] [ text ("Current ID: " ++ String.fromInt data.currentId) ]
+        , Keyed.node "ul" [] (List.map viewKeyedOOCMessage data.messages)
+        ]
+
+
 
 -- HTTP
 
+
 getOOCMessages : String -> Cmd Msg
 getOOCMessages url =
-  Http.get
-    { url = url
-    , expect = Http.expectJson (RemoteData.fromResult >> DataResponse) oocDataDecoder
-    }
+    Http.get
+        { url = url
+        , expect = Http.expectJson (RemoteData.fromResult >> DataResponse) oocDataDecoder
+        }
+
 
 
 -- getRandomQuote : Cmd Msg
@@ -241,8 +260,6 @@ getOOCMessages url =
 --     { url = "https://elm-lang.org/api/random-quotes"
 --     , expect = Http.expectJson GotQuote quoteDecoder
 --     }
-
-
 -- quoteDecoder : Decoder Quote
 -- quoteDecoder =
 --   map4 Quote
