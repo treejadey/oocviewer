@@ -1,0 +1,17 @@
+.messages {
+    & ul {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+
+        & li {
+            display: flex;
+            flex-direction: row;
+            gap: 0.5rem;
+
+            & intl-date {
+                text-wrap: nowrap;
+            }
+        }
+    }
+}

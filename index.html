@@ -1,0 +1,44 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Main</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/main.js"></script>
+</head>
+<body>
+<script>
+
+const formatStringDate = (strDate) => {
+  const date = new Date(strDate);
+
+  const dateTimeFormat = new Intl.DateTimeFormat("sv", {
+    timeStyle: "short",
+    dateStyle: "short"
+  });
+
+  return dateTimeFormat.format(date);
+}
+
+customElements.define('intl-date',
+  class extends HTMLElement {
+      
+      constructor() { super(); }
+      connectedCallback() { this.setTextContent(); }
+      attributeChangedCallback() { this.setTextContent(); }
+      static get observedAttributes() { return ["date"]; }
+
+      setTextContent()
+      {
+          const strDate = this.getAttribute('date');
+
+          this.textContent = formatStringDate(strDate);
+      }
+  }
+);
+
+let app = Elm.Main.init();
+
+</script>
+</body>
+</html>
